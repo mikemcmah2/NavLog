@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<title>NAVLOG — Flight Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/x-icon" href="favicon.ico" />
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="NAVLOG" />
+<meta name="theme-color" content="#10141b" />
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">✈</span>
+    <span class="brand-text">NAVLOG</span>
+  </div>
+  <nav class="topbar-actions">
+    <button id="btnNewLog" class="btn btn-ghost">New</button>
+    <button id="btnOpenLog" class="btn btn-ghost">Open</button>
+    <button id="btnSaveLog" class="btn btn-primary">Save</button>
+    <button id="btnPrintLog" class="btn btn-ghost">Print</button>
+    <button id="btnProfiles" class="btn btn-ghost">Aircraft Profiles</button>
+    <button id="btnSettings" class="btn btn-icon" title="Settings" aria-label="Settings">⚙</button>
+  </nav>
+</header>
+
+<main class="sheet-wrap">
+
+  <!-- ============ HEADER STRIP ============ -->
+  <section class="panel header-strip">
+    <div class="field">
+      <label>Tail #</label>
+      <input type="text" id="fldTailNumber" placeholder="N12345" />
+    </div>
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="fldDate" />
+    </div>
+    <div class="field grow">
+      <label>Aircraft Profile</label>
+      <select id="fldProfile"><option value="">— none selected —</option></select>
+    </div>
+    <div class="field">
+      <label>Rules</label>
+      <div class="toggle-group" id="fldFlightRules">
+        <button class="toggle active" data-val="VFR">VFR</button>
+        <button class="toggle" data-val="IFR">IFR</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Time Off (Z)</label>
+      <input type="text" id="fldTimeOff" placeholder="HH:MM" maxlength="5" />
+    </div>
+  </section>
+
+  <div class="sheet-grid">
+
+    <!-- ============ MAIN NAVLOG TABLE ============ -->
+    <section class="panel navlog-panel">
+      <div class="table-scroll">
+        <table class="navlog-table" id="navlogTable">
+          <thead>
+            <tr class="row-group-1">
+              <th colspan="3">Wind Dir / Vel / Temp</th>
+              <th>TAS<br/><span class="th-sub">(%pwr)</span></th>
+              <th>TC</th>
+              <th>±WCA</th>
+              <th>TH</th>
+              <th>±Var</th>
+              <th>MH</th>
+              <th>CH<br/><span class="th-sub">(dev)</span></th>
+              <th>Altitude</th>
+              <th>Check Point</th>
+              <th>Ident</th>
+              <th>Freq</th>
+              <th>Route</th>
+              <th>Dist</th>
+              <th>GS</th>
+              <th>ETE</th>
+              <th>ETA</th>
+              <th>ATE</th>
+              <th>ATA</th>
+              <th>Fuel Leg</th>
+              <th>Fuel Rem</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="legsBody">
+            <!-- leg rows injected by app.js -->
+          </tbody>
+          <tfoot>
+            <tr class="totals-row">
+              <td colspan="15">Totals</td>
+              <td id="totDist">0</td>
+              <td>—</td>
+              <td id="totTime" colspan="2">00:00</td>
+              <td colspan="2">—</td>
+              <td id="totFuel" colspan="2">0</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <button id="btnAddLeg" class="btn btn-ghost btn-add-leg">+ Add Leg</button>
+    </section>
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="panel sidebar">
+      <div class="sidebar-block">
+        <div class="sidebar-title">Block Times</div>
+        <div class="field"><label>Block Out</label><input type="text" id="fldBlockOut" placeholder="HH:MM" /></div>
+        <div class="field"><label>Block In</label><input type="text" id="fldBlockIn" placeholder="HH:MM" /></div>
+      </div>
+
+      <div class="sidebar-block">
+        <div class="sidebar-title">Emergency</div>
+        <div class="static-row"><span>Emergency</span><span>121.5</span></div>
+        <div class="static-row"><span>Squawk</span><span>7700</span></div>
+      </div>
+
+      <div class="sidebar-block">
+        <div class="sidebar-title">Radio Contacts</div>
+        <div id="radioContacts"><!-- injected --></div>
+        <button id="btnAddRadio" class="btn btn-ghost btn-small">+ Contact</button>
+      </div>
+
+      <div class="sidebar-block">
+        <div class="sidebar-title">Weights</div>
+        <div class="field"><label>Empty Wt</label><input type="number" id="fldEmptyWt" readonly /></div>
+        <div class="field"><label>Payload / Pax+Bags</label><input type="number" id="fldPayload" /></div>
+        <div class="field"><label>Start Fuel (gal)</label><input type="number" id="fldStartFuel" /></div>
+        <div class="static-row"><span>Zero Fuel Wt</span><span id="calcZFW">—</span></div>
+        <div class="static-row"><span>Takeoff Wt</span><span id="calcTOW">—</span></div>
+        <div class="static-row"><span>Fuel Burned</span><span id="calcFuelBurned">—</span></div>
+        <div class="static-row highlight"><span>Landing Wt</span><span id="calcLW">—</span></div>
+      </div>
+
+      <div class="sidebar-block">
+        <div class="sidebar-title">Takeoff / Landing Perf.</div>
+        <div class="field"><label>T/O Weight</label><input type="number" id="toWeight" /></div>
+        <div class="field"><label>Field Elev / PA</label><input type="number" id="toAlt" /></div>
+        <div class="field"><label>Temp (°C)</label><input type="number" id="toTemp" /></div>
+        <button id="btnCalcTO" class="btn btn-ghost btn-small">Calculate T/O</button>
+        <div class="static-row"><span>Ground Roll</span><span id="toGroundRoll">—</span></div>
+        <div class="static-row"><span>Dist over 50ft</span><span id="toDist50">—</span></div>
+        <hr/>
+        <div class="field"><label>Ldg Weight</label><input type="number" id="ldgWeight" /></div>
+        <div class="field"><label>Field Elev / PA</label><input type="number" id="ldgAlt" /></div>
+        <div class="field"><label>Temp (°C)</label><input type="number" id="ldgTemp" /></div>
+        <button id="btnCalcLdg" class="btn btn-ghost btn-small">Calculate Ldg</button>
+        <div class="static-row"><span>Ground Roll</span><span id="ldgGroundRoll">—</span></div>
+        <div class="static-row"><span>Dist over 50ft</span><span id="ldgDist50">—</span></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- ============ PROFILE MANAGER MODAL ============ -->
+<div class="modal-backdrop" id="modalProfiles">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <h2>Aircraft Profiles</h2>
+      <button class="btn btn-icon modal-close" data-close="modalProfiles">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="profile-layout">
+        <div class="profile-list">
+          <div id="profileListItems"></div>
+          <button id="btnNewProfile" class="btn btn-primary btn-small">+ New Profile</button>
+        </div>
+        <div class="profile-editor" id="profileEditor">
+          <p class="muted">Select or create a profile to edit its performance charts.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DEVIATION CARD MODAL ============ -->
+<div class="modal-backdrop" id="modalDeviation">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Compass Deviation Card</h2>
+      <button class="btn btn-icon modal-close" data-close="modalDeviation">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted">
+        Enter the deviation card once for this tail number, or photograph the
+        card mounted near the compass and let Claude read it. It's saved with
+        this aircraft profile and applied to every navlog for this N-number.
+      </p>
+      <div class="field">
+        <label>Entry Method</label>
+        <div class="toggle-group" id="devEntryMode">
+          <button class="toggle active" data-val="manual">Enter Manually</button>
+          <button class="toggle" data-val="photo">Import Photo</button>
+        </div>
+      </div>
+      <div id="devPhotoSection" style="display:none">
+        <input type="file" id="devFileInput" accept="image/*" />
+        <div id="devImgPreview"></div>
+        <button id="btnDigitizeDev" class="btn btn-primary btn-small">Read Card with AI</button>
+        <div id="devDigitizeStatus" class="muted small"></div>
+      </div>
+      <div id="devTableEditor"></div>
+      <button id="btnSaveDeviation" class="btn btn-primary">Save Deviation Card</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CHART DIGITIZE MODAL ============ -->
+<div class="modal-backdrop" id="modalChart">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="chartModalTitle">Import Chart</h2>
+      <button class="btn btn-icon modal-close" data-close="modalChart">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted" id="chartModalDesc"></p>
+      <input type="file" id="chartFileInput" accept="image/*" />
+      <div id="chartImgPreview"></div>
+      <button id="btnDigitize" class="btn btn-primary">Read Chart with AI</button>
+      <div id="chartDigitizeStatus" class="muted"></div>
+      <div id="chartTableEditor"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="modal-backdrop" id="modalSettings">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Settings</h2>
+      <button class="btn btn-icon modal-close" data-close="modalSettings">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Anthropic API Key</label>
+        <input type="password" id="fldApiKey" placeholder="sk-ant-..." />
+        <p class="muted small">
+          Used only in your browser to call Claude's vision API for reading POH chart photos.
+          Stored in this browser's localStorage — never sent anywhere except api.anthropic.com.
+          Get a key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.
+        </p>
+      </div>
+      <div class="field">
+        <label>Fuel Units</label>
+        <div class="toggle-group" id="fldFuelUnits">
+          <button class="toggle active" data-val="gal">Gallons</button>
+          <button class="toggle" data-val="lb">Pounds</button>
+        </div>
+      </div>
+      <button id="btnSaveSettings" class="btn btn-primary">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ OPEN NAVLOG MODAL ============ -->
+<div class="modal-backdrop" id="modalOpen">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Open Navlog</h2>
+      <button class="btn btn-icon modal-close" data-close="modalOpen">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="navlogListItems"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="morse.js"></script>
+<script src="interpolate.js"></script>
+<script src="navmath.js"></script>
+<script src="storage.js"></script>
+<script src="weather.js"></script>
+<script src="chartAI.js"></script>
+<script src="deviation.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
